@@ -9,6 +9,27 @@ For the adapter-author guide see
 [`docs/adapters/creating-an-adapter.md`](../../docs/adapters/creating-an-adapter.md)
 and the in-repo notes at [`packages/adapters/AUTHORING.md`](../adapters/AUTHORING.md).
 
+## Local sandbox network denials
+
+When a local-process sandbox uses `networkScope: "allowlist"`, the Paperclip
+proxy returns HTTP `403 Forbidden` when policy blocks a target. Treat the 403
+status as the stable signal that the sandbox policy denied the request.
+
+For plain HTTP proxy requests, the response body contains a structured error
+with code `network_target_denied`. For HTTP CONNECT requests, do not depend on
+the response body for diagnostics. CONNECT clients commonly expose the 403
+status but discard a non-2xx CONNECT response body. This distinction matters
+when an adapter reports whether a request was blocked by policy or failed for
+a different network reason.
+
+The proxy must continue to deny targets that are outside the configured
+allowlist. Diagnostic handling must not retry a denied target by bypassing the
+sandbox or broadening the allowlist.
+
+See [#12328](https://github.com/paperclipai/paperclip/issues/12328) for the
+proposal to make the structured CONNECT denial reason available through a
+response header as well.
+
 ## No-remote-git contract
 
 The local execution-workspace cwd is the only persistence boundary across
